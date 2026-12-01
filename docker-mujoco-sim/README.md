@@ -208,6 +208,7 @@ Set these in the shell or in a `.env` file next to `docker-compose.yml`:
 | `SIM_IMAGE_TAG` | `humble-amd64` | Image variant: `humble-arm64` on arm64 machines (`uname -m` shows `aarch64`) |
 | `ROS_DOMAIN_ID` | `0` | ROS 2 domain. Choose your own number (0 to 101) if other ROS 2 systems share the network, and use the same in all your containers |
 | `VIEWER` | `true` | Open the viewer window |
+| `XAUTHORITY` | Current shell value, or `/dev/null` if unset | Host X11 credentials file. For XWayland, launch from the desktop session or pass its current `DISPLAY` and `XAUTHORITY` values. |
 | `VIEWER_CAMERA` | `free` | Camera of the viewer: `free` (move it with the mouse) or `front`, `overview`, `workspace_camera` |
 | `VIEWER_UI` | `true` | Show the menus at the sides of the viewer |
 | `VIDEO_GID` / `RENDER_GID` | `44` / `109` | Host groups owning `/dev/dri`, see `getent group video render` |

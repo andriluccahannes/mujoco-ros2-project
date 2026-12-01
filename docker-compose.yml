@@ -20,18 +20,70 @@ services:
     ipc: host
     environment:
       - DISPLAY=${DISPLAY:-:0}
+      - XAUTHORITY=/tmp/.Xauthority
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
       # Offscreen rendering backend (camera images): egl = GPU, osmesa = CPU fallback
       - MUJOCO_GL=${MUJOCO_GL:-egl}
     volumes:
       # Viewer window on the host display
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      # Use the current desktop session's X11 credentials when they are exported.
+      - type: bind
+        source: "${XAUTHORITY:-/dev/null}"
+        target: /tmp/.Xauthority
+        read_only: true
+        bind:
+          create_host_path: false
     # GPU access for Mesa (Intel/AMD). Group IDs are the host's `video` and `render` groups.
     devices:
       - /dev/dri:/dev/dri
     group_add:
       - "${VIDEO_GID:-44}"
-      - "${RENDER_GID:-109}"
+      - "${RENDER_GID:-991}"
     # ros2 launch shuts its nodes down cleanly on Ctrl+C, not on the default SIGTERM
     stop_signal: SIGINT
 
+  object_detection:
+    # humble-amd64 for most PCs, humble-arm64 for arm64 machines (e.g. a Linux VM on a Mac with
+    # Apple silicon): set SIM_IMAGE_TAG=humble-arm64 in the .env file there
+    build: ./docker-object-detection
+    container_name: object-detection
+    command:
+      - bash
+      - -c
+      - source /ws/install/setup.bash && exec ros2 run object_detection opencv_detector
+    # Host network + IPC so that the containers see each other's ROS 2 topics
+    network_mode: host
+    ipc: host
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - XAUTHORITY=/tmp/.Xauthority
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+    volumes:
+      # Viewer window on the host display
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      # Use the current desktop session's X11 credentials when they are exported.
+      - type: bind
+        source: "${XAUTHORITY:-/dev/null}"
+        target: /tmp/.Xauthority
+        read_only: true
+        bind:
+          create_host_path: false
+    # GPU access for Mesa (Intel/AMD). Group IDs are the host's `video` and `render` groups.
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${VIDEO_GID:-44}"
+      - "${RENDER_GID:-991}"
+    # ros2 launch shuts its nodes down cleanly on Ctrl+C, not on the default SIGTERM
+    stop_signal: SIGINT
+
+  task_planning:
+    build: ./docker-task-planning
+    container_name: task-planning
+    # Host network + IPC so that the containers see each other's ROS 2 topics
+    network_mode: host
+    ipc: host
+    environment:
+      - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}
+    stop_signal: SIGINT

@@ -1,0 +1,11 @@
+{
+  "stubPath": "typings",
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.14",
+  "extraPaths": [
+    "/usr/lib/python3/dist-packages",
+    "/opt/ros/lyrical/lib/python3.14/site-packages",
+    "install/object_detection_interfaces/lib/python3.14/site-packages"
+  ]
+}

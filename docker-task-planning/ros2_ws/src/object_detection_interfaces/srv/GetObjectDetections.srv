@@ -1,0 +1,3 @@
+---
+bool ready
+object_detection_interfaces/ObjectCentroids detections

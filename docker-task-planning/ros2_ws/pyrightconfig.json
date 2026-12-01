@@ -1,0 +1,10 @@
+{
+  "include": ["src"],
+  "pythonVersion": "3.14",
+  "extraPaths": [
+    "install/*/lib/python3.14/site-packages",
+    "../../docker-object-detection/ros2_ws/install/object_detection_interfaces/lib/python3.14/site-packages",
+    "/opt/ros/lyrical/lib/python3.14/site-packages",
+    "/usr/lib/python3/dist-packages"
+  ]
+}
