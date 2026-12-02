@@ -23,6 +23,8 @@ setup(
         ],
     },
     entry_points={
-        "console_scripts": ["task_planner = task_planner.task_planner:main"],
+        "console_scripts": [
+            "task_planner = task_planner.task_planner:main",
+        ]
     },
 )
