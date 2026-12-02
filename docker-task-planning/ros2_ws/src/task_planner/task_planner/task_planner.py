@@ -23,7 +23,7 @@ from std_srvs.srv import Trigger
 # Fahrhöhen (m)
 TRAVEL_Z = 0.30
 DROP_Z = 0.20
-GRIP_DROP = 0.02
+GRIP_DROP = 0.025
 
 # Timeouts (s)
 GRIPPER_TIMEOUT = 5.0
