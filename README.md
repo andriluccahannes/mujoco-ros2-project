@@ -1,3 +1,8 @@
+# Abgabe von:
+Lucca Bauer
+Benedict Neiß
+
+
 # MuJoCo-ROS2 project
 
 A simulated robot workcell: a UR5e with a gripper, a table, two bins and red and blue objects on the
