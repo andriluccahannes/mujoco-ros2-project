@@ -16,14 +16,13 @@ from rclpy.task import Future
 from mujoco_sim_msgs.srv import MoveGripper
 from mujoco_sim_msgs.action import MoveToPose
 from object_detection_interfaces.srv import GetObjectDetections
-from std_srvs.srv import Trigger
 
 
 # === Global Values ====================================================================================================
 # Fahrhöhen (m)
 TRAVEL_Z = 0.30
 DROP_Z = 0.20
-GRIP_DROP = 0.025
+GRIP_DROP = 0.027
 
 # Timeouts (s)
 GRIPPER_TIMEOUT = 5.0
@@ -391,7 +390,7 @@ class TaskPlanner:
     """
     Beschreibung:
      - Schaltet die verschiedenen Zustände durch (State Pattern)
-     - Bietet die Services ~/stop und ~/resume (std_srvs/Trigger) zum Unterbrechen
+     - Kann über request_stop() / request_resume() unterbrochen und fortgesetzt werden
 
     Variablen:
      - robot (zum Aufrufen der Befehle an den Roboter)
@@ -401,7 +400,7 @@ class TaskPlanner:
      - current_lego (aktuell bearbeitetes Objekt)
      - state
      - stop_requested (True, sobald ein Stop angefordert wurde)
-     - resume_future (wird von ~/resume erfüllt)
+     - resume_future (wird von request_resume() erfüllt)
 
     Interne Funktionen:
      - _do_home()
@@ -411,11 +410,11 @@ class TaskPlanner:
      - _do_place()
      - _do_stopped()
      - _do_error()
-     - _on_stop()
-     - _on_resume()
 
     Externe Funktionen:
      - run()
+     - request_stop()
+     - request_resume()
     """
 
     def __init__(self, node: Node, robot: RobotInterface, detection: DetectionInterface):
@@ -427,10 +426,6 @@ class TaskPlanner:
         self.state = State.HOME
         self.stop_requested = False
         self.resume_future: Future | None = None
-
-        # Services zum Unterbrechen und Fortsetzen ("~" = unter dem Node-Namen, also /task_planner/stop)
-        self.stop_service = node.create_service(Trigger, "~/stop", self._on_stop)
-        self.resume_service = node.create_service(Trigger, "~/resume", self._on_resume)
 
         # Zuordnung Zustand -> Handler-Methode
         self.handlers = {}
@@ -586,8 +581,8 @@ class TaskPlanner:
         return State.DONE
 
     async def _do_stopped(self) -> State:
-        # Pausieren, bis ~/resume aufgerufen wird (Node bleibt währenddessen ansprechbar)
-        self.logger.warning("Gestoppt, warte auf ~/resume ...")
+        # Pausieren, bis request_resume() aufgerufen wird (Node bleibt währenddessen ansprechbar)
+        self.logger.warning("Gestoppt, warte auf Resume ...")
         await self.resume_future
 
         # Stop zurücksetzen und Roboter wieder freigeben
@@ -601,12 +596,12 @@ class TaskPlanner:
     async def _do_error(self) -> State:
         return State.HOME
 
-    # Service-Callback für ~/stop
-    def _on_stop(self, request: Trigger.Request, response: Trigger.Response) -> Trigger.Response:
+    # Stop anfordern (extern), z. B. aus einem Service-, Topic- oder Timer-Callback
+    # Rückgabe: True = Stop neu ausgelöst, False = war bereits gestoppt
+    def request_stop(self) -> bool:
         if self.stop_requested:
-            response.success = True
-            response.message = "Bereits gestoppt"
-            return response
+            self.logger.info("Bereits gestoppt")
+            return False
 
         # Stop merken, Future für das spätere Resume anlegen und Roboter anhalten
         self.stop_requested = True
@@ -614,24 +609,20 @@ class TaskPlanner:
         self.robot.stop()
 
         self.logger.warning("Stop angefordert")
-        response.success = True
-        response.message = "Gestoppt"
-        return response
+        return True
 
-    # Service-Callback für ~/resume
-    def _on_resume(self, request: Trigger.Request, response: Trigger.Response) -> Trigger.Response:
+    # Fortsetzen anfordern (extern)
+    # Rückgabe: True = Resume ausgelöst, False = war nicht gestoppt
+    def request_resume(self) -> bool:
         if not self.stop_requested:
-            response.success = False
-            response.message = "Nicht gestoppt"
-            return response
+            self.logger.info("Nicht gestoppt, Resume ignoriert")
+            return False
 
         # Wartenden _do_stopped() aufwecken
         self.resume_future.set_result(True)
 
         self.logger.info("Resume angefordert")
-        response.success = True
-        response.message = "Fortgesetzt"
-        return response
+        return True
 
 
 # === Main =============================================================================================================
