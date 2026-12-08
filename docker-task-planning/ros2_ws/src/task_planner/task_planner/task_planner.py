@@ -22,7 +22,7 @@ from object_detection_interfaces.srv import GetObjectDetections
 # Fahrhöhen (m)
 TRAVEL_Z = 0.30
 DROP_Z = 0.20
-GRIP_DROP = 0.027
+MAX_GRIP_DROP = 0.038
 
 # Timeouts (s)
 GRIPPER_TIMEOUT = 5.0
@@ -504,7 +504,8 @@ class TaskPlanner:
         # Position des aktuellen LEGOs holen
         x = self.current_lego.x
         y = self.current_lego.y
-        z = self.current_lego.z - GRIP_DROP
+        temp_z = self.current_lego.z
+        z = max( temp_z / 2, temp_z - MAX_GRIP_DROP)
         angle = self.current_lego.angle
 
         # Schritt 1: auf Fahrhöhe über den Greifpunkt fahren
